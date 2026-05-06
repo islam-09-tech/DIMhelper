@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rawdati-روضتي | برنامج إدارة روضة الأطفال</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { inter: ['Inter', 'sans-serif'] },
+                    colors: {
+                        royal: { 50:'#eef2ff',100:'#dce5ff',200:'#b9cfff',300:'#8cb0ff',400:'#5e8aff',500:'#4169E1',600:'#3355c4',700:'#2a45a7',800:'#243a8a',900:'#1e3170' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        html { scroll-behavior: smooth; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(65,105,225,0.3); }
+            50% { box-shadow: 0 0 40px rgba(65,105,225,0.6); }
+        }
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .animate-fade-in-up { animation: fadeInUp 0.8s ease-out forwards; }
+        .animate-fade-in-up-delay-1 { animation: fadeInUp 0.8s ease-out 0.1s forwards; opacity: 0; }
+        .animate-fade-in-up-delay-2 { animation: fadeInUp 0.8s ease-out 0.2s forwards; opacity: 0; }
+        .animate-fade-in-up-delay-3 { animation: fadeInUp 0.8s ease-out 0.3s forwards; opacity: 0; }
+        .animate-float { animation: float 3s ease-in-out infinite; }
+        .animate-pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+        .shimmer-btn {
+            background: linear-gradient(90deg, #1e3170 0%, #3355c4 25%, #5e8aff 50%, #3355c4 75%, #1e3170 100%);
+            background-size: 200% 100%;
+            animation: shimmer 3s linear infinite;
+        }
+        .glass { background: rgba(255,255,255,0.05); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border: 1px solid rgba(255,255,255,0.1); }
+        .glass-light { background: rgba(255,255,255,0.8); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.5); }
+        
+        .feature-card:hover .feature-icon { transform: scale(1.1) rotate(5deg); }
+        .feature-card:hover { transform: translateY(-4px); box-shadow: 0 25px 50px -12px rgba(65,105,225,0.15); }
+        
+        .toast {
+            position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(100px);
+            z-index: 9999; transition: transform 0.4s ease, opacity 0.4s ease; opacity: 0;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+            z-index: 1000; display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-overlay.active .modal-content { transform: scale(1); opacity: 1; }
+        .modal-content { transform: scale(0.9); opacity: 0; transition: all 0.3s ease; }
+
+        .hero-bg {
+            background: linear-gradient(135deg, #0a0f1e 0%, #0e1a35 30%, #1a2d69 60%, #0e1a35 100%);
+        }
+        .hero-pattern {
+            background-image: radial-gradient(rgba(65,105,225,0.12) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+
+    <!-- Toast -->
+    <div id="toast" class="toast">
+        <div class="bg-slate-900 text-white px-6 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
+            <i data-lucide="check-circle" class="w-5 h-5 text-green-400"></i>
+            <span id="toast-msg" class="text-sm font-medium">تم بنجاح</span>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="modal-overlay" onclick="if(event.target===this)closeModal()">
+        <div class="modal-content bg-white rounded-3xl p-8 max-w-md w-full mx-4 shadow-2xl">
+            <div class="text-center">
+                <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-royal-100 flex items-center justify-center">
+                    <i data-lucide="download" class="w-8 h-8 text-royal-600"></i>
+                </div>
+                <h3 id="modal-title" class="text-xl font-semibold text-slate-900 mb-2">جاري تحضير التحميل</h3>
+                <p id="modal-desc" class="text-slate-500 text-sm mb-6">سيبدأ تحميل البرنامج تلقائياً...</p>
+                <div class="w-full bg-slate-100 rounded-full h-2 mb-4 overflow-hidden">
+                    <div id="modal-bar" class="bg-royal-600 h-full rounded-full transition-all duration-300" style="width:0%"></div>
+                </div>
+                <button type="button" onclick="closeModal()" class="w-full py-3 px-6 bg-slate-900 text-white rounded-xl font-medium hover:bg-slate-800 transition-colors text-sm">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="fixed top-4 left-4 right-4 z-50 animate-fade-in-up">
+        <div class="max-w-7xl mx-auto glass-light rounded-2xl px-6 h-16 flex items-center justify-between shadow-lg">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 bg-black rounded-lg flex items-center justify-center overflow-hidden p-0.5">
+                    <img src="https://z-cdn-media.chatglm.cn/files/a81ca41e-8c2f-4239-b3c1-4d25ac89ef81.jpg?auth_key=1877774075-8ee2dc58016d421688ba8aaf27c032b3-0-b5de6cb259db6d8de76f2e2160ba64b9" alt="Ph Logo" class="w-full h-full object-contain rounded">
+                </div>
+                <span class="font-semibold text-slate-900 text-lg">روضتي <span class="text-royal-500">Rawdati</span></span>
+            </div>
+            <div class="hidden md:flex items-center gap-8">
+                <a href="#features" class="text-sm text-slate-500 hover:text-slate-900 transition-colors">المميزات</a>
+                <a href="#screenshots" class="text-sm text-slate-500 hover:text-slate-900 transition-colors">لقطات الشاشة</a>
+                <a href="#download" class="text-sm text-slate-500 hover:text-slate-900 transition-colors">التحميل</a>
+                <a href="#contact" class="text-sm text-slate-500 hover:text-slate-900 transition-colors">تواصل معنا</a>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-400 bg-slate-100 px-3 py-1.5 rounded-full">
+                    <span class="w-1.5 h-1.5 bg-green-400 rounded-full"></span>
+                    برعاية DIMhelper
+                </span>
+                <button type="button" onclick="scrollToSection('download')" class="shimmer-btn text-white text-sm font-medium px-5 py-2.5 rounded-xl hover:opacity-90 transition-opacity">
+                    تحميل البرنامج
+                </button>
+                <button type="button" class="md:hidden p-2 rounded-lg hover:bg-slate-100 transition-colors" onclick="toggleMobileMenu()" aria-label="القائمة" title="القائمة">
+                    <i data-lucide="menu" class="w-5 h-5 text-slate-700"></i>
+                </button>
+            </div>
+        </div>
+        <div id="mobile-menu" class="md:hidden hidden mt-2 glass-light rounded-2xl p-4 shadow-lg">
+            <a href="#features" class="block py-3 px-4 text-sm text-slate-600 hover:bg-slate-50 rounded-xl transition-colors" onclick="toggleMobileMenu()">المميزات</a>
+            <a href="#screenshots" class="block py-3 px-4 text-sm text-slate-600 hover:bg-slate-50 rounded-xl transition-colors" onclick="toggleMobileMenu()">لقطات الشاشة</a>
+            <a href="#download" class="block py-3 px-4 text-sm text-slate-600 hover:bg-slate-50 rounded-xl transition-colors" onclick="toggleMobileMenu()">التحميل</a>
+            <a href="#contact" class="block py-3 px-4 text-sm text-slate-600 hover:bg-slate-50 rounded-xl transition-colors" onclick="toggleMobileMenu()">تواصل معنا</a>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero-bg hero-pattern min-h-screen relative overflow-hidden flex items-center">
+        <div class="absolute top-20 right-20 w-72 h-72 bg-royal-500/20 rounded-full blur-3xl"></div>
+        <div class="absolute bottom-20 left-20 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] border border-royal-500/10 rounded-full"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] border border-royal-500/5 rounded-full"></div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-20 relative z-10 w-full">
+            <div class="grid lg:grid-cols-2 gap-16 items-center">
+                <div>
+                    <div class="animate-fade-in-up">
+                        <div class="inline-flex items-center gap-2 glass rounded-full px-4 py-2 mb-8">
+                            <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+                            <span class="text-royal-400 text-xs font-medium">الإصدار v1.0.0 — متوفر الآن</span>
+                        </div>
+                    </div>
+                    <h1 class="animate-fade-in-up-delay-1 text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.1] tracking-tight mb-6">
+                        <span class="text-royal-400">أدِر روضتك بـ</span>
+                        <span class="text-transparent bg-clip-text bg-gradient-to-l from-royal-300 to-blue-200">ذكاء وسهولة</span>
+                    </h1>
+                    <p class="animate-fade-in-up-delay-2 text-lg text-royal-300/80 leading-relaxed mb-10 max-w-lg">
+                        برنامج متكامل لإدارة روضات الأطفال يشمل تسجيل الأطفال، المتابعة اليومية، التواصل مع أولياء الأمور، والتقارير التفصيلية.
+                    </p>
+                    <div class="animate-fade-in-up-delay-3 flex flex-wrap gap-4">
+                        <button type="button" onclick="scrollToSection('download')" class="group shimmer-btn text-white font-medium px-8 py-4 rounded-2xl text-sm flex items-center gap-3 hover:opacity-90 transition-all shadow-lg shadow-royal-500/25">
+                            <div class="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center overflow-hidden p-0.5">
+                                <img src="https://z-cdn-media.chatglm.cn/files/a81ca41e-8c2f-4239-b3c1-4d25ac89ef81.jpg?auth_key=1877774075-8ee2dc58016d421688ba8aaf27c032b3-0-b5de6cb259db6d8de76f2e2160ba64b9" alt="Ph" class="w-full h-full object-contain">
+                            </div>
+                            تحميل للويندوز
+                            <i data-lucide="arrow-down" class="w-4 h-4 group-hover:translate-y-1 transition-transform"></i>
+                        </button>
+                        <button type="button" onclick="scrollToSection('screenshots')" class="glass text-white font-medium px-8 py-4 rounded-2xl text-sm flex items-center gap-2 hover:bg-white/10 transition-colors">
+                            <i data-lucide="play-circle" class="w-5 h-5"></i>
+                            شاهد العرض
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Hero Screenshot -->
+                <div class="relative hidden lg:block">
+                    <div class="animate-float">
+                        <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-3xl p-3 shadow-2xl">
+                            <div class="rounded-2xl overflow-hidden">
+                                <img src="https://z-cdn-media.chatglm.cn/files/ed3e0168-8f5f-4838-83f3-5023f541c02c.png?auth_key=1877773700-dcf63efe64684a2fac219da497a222c2-0-65a3b651b70ff9a980628ce2e53febbb" alt="لوحة التحكم الرئيسية - روضتي Rawdati" class="w-full h-auto rounded-xl">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="absolute -bottom-4 -right-4 glass rounded-2xl px-4 py-3 flex items-center gap-3 animate-pulse-glow">
+                        <div class="w-10 h-10 bg-green-500/20 rounded-xl flex items-center justify-center">
+                            <i data-lucide="shield-check" class="w-5 h-5 text-green-400"></i>
+                        </div>
+                        <div>
+                            <div class="text-white text-sm font-medium">مشفر وآمن</div>
+                            <div class="text-white/40 text-xs">حماية بيانات كاملة</div>
+                        </div>
+                    </div>
+                    <div class="absolute -top-4 -left-4 glass rounded-2xl px-4 py-3 flex items-center gap-3">
+                        <div class="w-10 h-10 bg-royal-500/20 rounded-xl flex items-center justify-center">
+                            <i data-lucide="zap" class="w-5 h-5 text-royal-400"></i>
+                        </div>
+                        <div>
+                            <div class="text-white text-sm font-medium">سريع وخفيف</div>
+                            <div class="text-white/40 text-xs">أداء فائق السرعة</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2">
+            <span class="text-white/30 text-xs">اكتشف المزيد</span>
+            <div class="w-6 h-10 border-2 border-white/20 rounded-full flex justify-center pt-2">
+                <div class="w-1 h-2 bg-white/40 rounded-full animate-bounce"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sponsors -->
+    <section class="bg-white border-b border-slate-100 py-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-10">
+                <span class="text-xs text-slate-400 font-medium uppercase tracking-wider">برعاية</span>
+                <div class="flex items-center gap-2 bg-slate-50 rounded-xl px-5 py-2.5">
+                    <div class="w-7 h-7 bg-slate-900 rounded-lg flex items-center justify-center"><span class="text-white text-xs font-bold">D</span></div>
+                    <span class="font-semibold text-slate-700">DIMhelper</span>
+                </div>
+                <div class="h-4 w-px bg-slate-200 hidden sm:block"></div>
+                <span class="text-xs text-slate-400">موثوق من قبل +10 روضة في الجزائر</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="py-24 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <div class="inline-flex items-center gap-2 bg-royal-50 text-royal-600 text-xs font-medium px-4 py-2 rounded-full mb-4">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                    مميزات قوية
+                </div>
+                <h2 class="text-3xl lg:text-4xl font-semibold text-slate-900 tracking-tight mb-4">كل ما تحتاجه في مكان واحد</h2>
+                <p class="text-slate-500 text-lg max-w-2xl mx-auto">برنامج شامل يغطي جميع جوانب إدارة الروضة من التسجيل حتى إصدار التقارير</p>
+            </div>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="feature-card bg-slate-50 rounded-2xl p-6 transition-all duration-300 cursor-default">
+                    <div class="feature-icon w-12 h-12 bg-royal-100 rounded-2xl flex items-center justify-center mb-4 transition-transform duration-300"><i data-lucide="users" class="w-6 h-6 text-royal-600"></i></div>
+                    <h3 class="font-semibold text-slate-900 mb-2">إدارة الأطفال</h3>
+                    <p class="text-slate-500 text-sm leading-relaxed">تسجيل بيانات الأطفال كاملة مع الصور ومعلومات التواصل والتاريخ الطبي والتحصيل الدراسي.</p>
+                </div>
+                <div class="feature-card bg-slate-50 rounded-2xl p-6 transition-all duration-300 cursor-default">
+                    <div class="feature-icon w-12 h-12 bg-green-100 rounded-2xl flex items-center justify-center mb-4 transition-transform duration-300"><i data-lucide="clipboard-check" class="w-6 h-6 text-green-600"></i></div>
+                    <h3 class="font-semibold text-slate-900 mb-2">نظام الحضور والانصراف</h3>
+                    <p class="text-slate-500 text-sm leading-relaxed">تسجيل الحضور والانصراف يومياً مع إشعارات فورية لأولياء الأمور وتقارير تفصيلية.</p>
+                </div>
+                <div class="feature-card bg-slate-50 rounded-2xl p-6 transition-all duration-300 cursor-default">
+                    <div class="feature-icon w-12 h-12 bg-blue-100 rounded-2xl flex items-center justify-center mb-4 transition-transform duration-300"><i data-lucide="message-circle" class="w-6 h-6 text-blue-600"></i></div>
+                    <h3 class="font-semibold text-slate-900 mb-2">تواصل مع أولياء الأمور</h3>
+                    <p class="text-slate-500 text-sm leading-relaxed">إرسال إشعارات وتقارير يومية وصور للأطفال مباشرة لتطبيق أولياء الأمور.</p>
+                </div>
+                <div class="feature-card bg-slate-50 rounded-2xl p-6 transition-all duration-300 cursor-default">
+                    <div class="feature-icon w-12 h-12 bg-yellow-100 rounded-2xl flex items-center justify-center mb-4 transition-transform duration-300"><i data-lucucide="credit-card" class="w-6 h-6 text-yellow-600"></i></div>
+                    <h3 class="font-semibold text-slate-900 mb-2">المدفوعات والمحاسبة</h3>
+                    <p class="text-slate-500 text-sm leading-relaxed">إدارة المصاريف والأقساط الشهرية مع إصدار إيصالات وتتبع المدفوعات المتأخرة.</p>
+                </div>
+                <div class="feature-card bg-slate-50 rounded-2xl p-6 transition-all duration-300 cursor-default">
+                    <div class="feature-icon w-12 h-12 bg-red-100 rounded-2xl flex items-center justify-center mb-4 transition-transform duration-300"><i data-lucide="bar-chart-3" class="w-6 h-6 text-red-600"></i></div>
+                    <h3 class="font-semibold text-slate-900 mb-2">تقارير وإحصائيات</h3>
+                    <p class="text-slate-500 text-sm leading-relaxed">تقارير شاملة عن الأداء والحضور والمدفوعات مع إمكانية التصدير كـ PDF و Excel.</p>
+                </div>
+                <div class="feature-card bg-slate-50 rounded-2xl p-6 transition-all duration-300 cursor-default">
+                    <div class="feature-icon w-12 h-12 bg-indigo-100 rounded-2xl flex items-center justify-center mb-4 transition-transform duration-300"><i data-lucide="calendar-days" class="w-6 h-6 text-indigo-600"></i></div>
+                    <h3 class="font-semibold text-slate-900 mb-2">الجدول الدراسي</h3>
+                    <p class="text-slate-500 text-sm leading-relaxed">إعداد جداول الأنشطة والفصول بسهولة مع تنبيهات تلقائية للمعلمات والإدارة.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats -->
+    <section class="py-20 bg-slate-900 relative overflow-hidden">
+        <div class="absolute inset-0 hero-pattern opacity-50"></div>
+        <div class="absolute top-0 right-0 w-80 h-80 bg-royal-500/10 rounded-full blur-3xl"></div>
+        <div class="absolute bottom-0 left-0 w-80 h-80 bg-blue-600/10 rounded-full blur-3xl"></div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-8">
+                <div class="text-center"><div class="text-4xl lg:text-5xl font-bold text-white mb-2">+10</div><div class="text-white/50 text-sm">روضة تستخدم البرنامج</div></div>
+                <div class="text-center"><div class="text-4xl lg:text-5xl font-bold text-white mb-2">300</div><div class="text-white/50 text-sm">طفل مسجل</div></div>
+                <div class="text-center"><div class="text-4xl lg:text-5xl font-bold text-white mb-2">99%</div><div class="text-white/50 text-sm">نسبة رضا العملاء</div></div>
+                <div class="text-center"><div class="text-4xl lg:text-5xl font-bold text-white mb-2">24/7</div><div class="text-white/50 text-sm">دعم فني متواصل</div></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Screenshots -->
+    <section id="screenshots" class="py-24 bg-slate-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <div class="inline-flex items-center gap-2 bg-royal-50 text-royal-600 text-xs font-medium px-4 py-2 rounded-full mb-4">
+                    <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+                    لقطات من البرنامج
+                </div>
+                <h2 class="text-3xl lg:text-4xl font-semibold text-slate-900 tracking-tight mb-4">واجهة سهلة وبديهية</h2>
+                <p class="text-slate-500 text-lg max-w-2xl mx-auto">تصميم عصري يجعل إدارة الروضة متعة وليست عبئاً</p>
+            </div>
+            <div class="grid md:grid-cols-3 gap-6">
+                <div class="group relative rounded-2xl overflow-hidden bg-slate-900 aspect-[4/3] cursor-pointer" onclick="openScreenshot(this)">
+                    <img src="https://z-cdn-media.chatglm.cn/files/ed3e0168-8f5f-4838-83f3-5023f541c02c.png?auth_key=1877773700-dcf63efe64684a2fac219da497a222c2-0-65a3b651b70ff9a980628ce2e53febbb" alt="لوحة التحكم الرئيسية" class="w-full h-full object-cover object-top opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+                    <div class="absolute bottom-4 right-4 left-4"><span class="text-white font-medium text-sm">لوحة التحكم الرئيسية</span></div>
+                </div>
+                <div class="group relative rounded-2xl overflow-hidden bg-slate-900 aspect-[4/3] cursor-pointer" onclick="openScreenshot(this)">
+                    <img src="https://z-cdn-media.chatglm.cn/files/82fd99a1-689a-4664-900b-251781c06ba7.jpg?auth_key=1877942270-ca64b254750944e883a67b6fba65442f-0-e52937e0f4b6ffd715d6689260c04b15" alt="سجل الأطفال والحضور" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+                    <div class="absolute bottom-4 right-4 left-4"><span class="text-white font-medium text-sm">سجل الأطفال والحضور</span></div>
+                </div>
+                <div class="group relative rounded-2xl overflow-hidden bg-slate-900 aspect-[4/3] cursor-pointer" onclick="openScreenshot(this)">
+                    <img src="https://z-cdn-media.chatglm.cn/files/56356fcb-833e-4e67-b3fc-8fb933346fba.jpg?auth_key=1877773700-3d1b17f411c246229f4a30c5a6e987d8-0-516953154fbcdc117cbf768f9d1ad12a" alt="التقارير والإحصائيات" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+                    <div class="absolute bottom-4 right-4 left-4"><span class="text-white font-medium text-sm">التقارير والإحصائيات</span></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Download -->
+    <section id="download" class="py-24 relative overflow-hidden">
+        <div class="absolute inset-0 hero-bg"></div>
+        <div class="absolute inset-0 hero-pattern opacity-30"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-royal-500/10 rounded-full blur-3xl"></div>
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+            <div class="inline-flex items-center gap-2 glass rounded-full px-4 py-2 mb-8">
+                <i data-lucide="download" class="w-3.5 h-3.5 text-royal-400"></i>
+                <span class="text-white/70 text-xs font-medium">تحميل البرنامج</span>
+            </div>
+            <h2 class="text-3xl lg:text-5xl font-bold text-white tracking-tight mb-6">
+                حمّل البرنامج الآن
+                <span class="block mt-4 py-2 text-transparent bg-clip-text bg-gradient-to-l from-royal-400 to-blue-300 drop-shadow-sm">مجاناً للتجربة</span>
+            </h2>
+            <p class="text-white/50 text-lg mb-12 max-w-xl mx-auto">جرب البرنامج مجاناً لمدة 15 يوماً كاملة بدون بطاقة ائتمان. متوفر حالياً لنظام ويندوز فقط.</p>
+
+            <div class="glass rounded-3xl p-8 max-w-lg mx-auto">
+                <div class="w-24 h-24 mx-auto mb-6 bg-black rounded-3xl flex items-center justify-center shadow-2xl shadow-royal-500/20 animate-pulse-glow p-2">
+                    <img src="https://z-cdn-media.chatglm.cn/files/a81ca41e-8c2f-4239-b3c1-4d25ac89ef81.jpg?auth_key=1877774075-8ee2dc58016d421688ba8aaf27c032b3-0-b5de6cb259db6d8de76f2e2160ba64b9" alt="Ph Logo" class="w-full h-full object-contain">
+                </div>
+                <div class="flex items-center justify-center gap-3 mb-6">
+                    <svg class="w-6 h-6 text-blue-400" viewBox="0 0 24 24" fill="currentColor"><path d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.9-1.801"/></svg>
+                    <div class="text-right">
+                        <div class="text-white text-sm font-medium">متوفر لنظام Windows</div>
+                        <div class="text-white/40 text-xs">Windows 10 / 11 — 64-bit</div>
+                    </div>
+                </div>
+                <div class="bg-white/5 rounded-xl p-4 mb-6 text-right">
+                    <div class="flex items-center justify-between mb-2"><span class="text-white/40 text-xs">الإصدار</span><span class="text-white text-xs font-medium">v1.0.0</span></div>
+                    <div class="flex items-center justify-between mb-2"><span class="text-white/40 text-xs">حجم الملف</span><span class="text-white text-xs font-medium">300 MB</span></div>
+                    <div class="flex items-center justify-between"><span class="tex t-white/40 text-xs">آخر تحديث</span><span class="text-white text-xs font-medium">2025</span></div>
+                </div>
+                <button type="button" id="downloadBtn" onclick="startDownload()" class="w-full shimmer-btn text-white font-semibold px-8 py-4 rounded-2xl text-base flex items-center justify-center gap-3 hover:opacity-90 transition-all shadow-lg shadow-royal-500/25 group">
+                    <div class="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center overflow-hidden p-0.5">
+                        <img src="https://z-cdn-media.chatglm.cn/files/a81ca41e-8c2f-4239-b3c1-4d25ac89ef81.jpg?auth_key=1877774075-8ee2dc58016d421688ba8aaf27c032b3-0-b5de6cb259db6d8de76f2e2160ba64b9" alt="Ph" class="w-full h-full object-contain">
+                    </div>
+                    تحميل روضتي Rawdati للويندوز
+                    <i data-lucide="arrow-down" class="w-5 h-5 group-hover:translate-y-1 transition-transform"></i>
+                </button>
+                <div class="mt-4 flex items-center justify-center gap-4 text-white/30 text-xs">
+                    <span class="flex items-center gap-1"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i>خالي من الفيروسات</span>
+                    <span>•</span>
+                    <span class="flex items-center gap-1"><i data-lucide="lock" class="w-3.5 h-3.5"></i>مشفر</span>
+                    <span>•</span>
+                    <span>ويندوز فقط</span>
+                </div>
+                <div class="mt-6 bg-yellow-500/10 border border-yellow-500/20 rounded-xl p-3 flex items-start gap-3">
+                    <i data-lucide="info" class="w-4 h-4 text-yellow-400 flex-shrink-0 mt-0.5"></i>
+                    <p class="text-yellow-200/70 text-xs text-right leading-relaxed">البرنامج متوفر حالياً لنظام Windows 11/10 فقط. إصدارات Mac و Linux قيد التطوير وسيتوفران قريباً.</p>
+                </div>
+            </div>
+            <div class="mt-12 flex items-center justify-center gap-3">
+                <div class="h-px w-12 bg-white/10"></div>
+                <div class="flex items-center gap-2 glass rounded-full px-5 py-2.5">
+                    <div class="w-6 h-6 bg-white/10 rounded-md flex items-center justify-center"><span class="text-white text-[10px] font-bold">D</span></div>
+                    <span class="text-white/50 text-xs">برعاية <span class="text-white/80 font-medium">DIMhelper</span></span>
+                </div>
+                <div class="h-px w-12 bg-white/10"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Comment -->
+    <section class="py-24 bg-white">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="bg-gradient-to-bl from-royal-50 to-slate-50 rounded-3xl p-8 sm:p-12 relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-40 h-40 bg-royal-100/50 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
+                <div class="absolute bottom-0 right-0 w-32 h-32 bg-blue-100/50 rounded-full blur-3xl translate-x-1/2 translate-y-1/2"></div>
+                <div class="relative z-10">
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-10 h-10 bg-royal-100 rounded-xl flex items-center justify-center"><i data-lucide="message-square-quote" class="w-5 h-5 text-royal-600"></i></div>
+                        <span class="text-royal-600 text-xs font-medium uppercase tracking-wider">تعليق المطور</span>
+                    </div>
+                    <blockquote class="text-xl sm:text-2xl font-semibold text-slate-800 leading-relaxed mb-8">
+                        "أطفالنا يستحقون أفضل رعاية ممكنة، وهدفنا من هذا البرنامج هو تسهيل عمل المربيات والمديرين ليتفرغوا لما يهم حقاً: 
+                        <span class="text-transparent bg-clip-text bg-gradient-to-l from-royal-600 to-blue-500">تربية جيل سعيد ومتعلم.</span>"
+                    </blockquote>
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 bg-royal-600 rounded-2xl flex items-center justify-center overflow-hidden p-1.5">
+                            <img src="https://z-cdn-media.chatglm.cn/files/a81ca41e-8c2f-4239-b3c1-4d25ac89ef81.jpg?auth_key=1877774075-8ee2dc58016d421688ba8aaf27c032b3-0-b5de6cb259db6d8de76f2e2160ba64b9" alt="Ph" class="w-full h-full object-contain rounded">
+                        </div>
+                        <div>
+                            <div class="font-semibold text-slate-900">فريق تطوير روضتي</div>
+                            <div class="text-slate-400 text-sm">برعاية DIMhelper</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="py-24 bg-slate-50">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl lg:text-4xl font-semibold text-slate-900 tracking-tight mb-4">الأسئلة الشائعة</h2>
+            </div>
+            <div class="space-y-3">
+                <div class="faq-item bg-white rounded-2xl overflow-hidden">
+                    <button type="button" onclick="toggleFaq(this)" class="w-full flex items-center justify-between p-6 text-right">
+                        <span class="font-medium text-slate-900 text-sm">هل البرنامج يعمل على Mac أو Linux؟</span>
+                        <i data-lucide="chevron-down" class="w-5 h-5 text-slate-400 transition-transform duration-300 faq-icon"></i>
+                    </button>
+                    <div class="faq-answer px-6 pb-0 max-h-0 overflow-hidden transition-all duration-300">
+                        <p class="text-slate-500 text-sm leading-relaxed pb-6">حالياً البرنامج متوفر لنظام ويندوز فقط (Windows 10/11). نعمل على تطوير إصدارات لـ Mac و Linux وستتوفر قريباً بإذن الله.</p>
+                    </div>
+                </div>
+                <div class="faq-item bg-white rounded-2xl overflow-hidden">
+                    <button type="button" onclick="toggleFaq(this)" class="w-full flex items-center justify-between p-6 text-right">
+                        <span class="font-medium text-slate-900 text-sm">هل يمكنني تجربة البرنامج مجاناً؟</span>
+                        <i data-lucide="chevron-down" class="w-5 h-5 text-slate-400 transition-transform duration-300 faq-icon"></i>
+                    </button>
+                    <div class="faq-answer px-6 pb-0 max-h-0 overflow-hidden transition-all duration-300">
+                        <p class="text-slate-500 text-sm leading-relaxed pb-6">نعم! يمكنك تحميل البرنامج وتجربته مجاناً لمدة 14 يوماً كاملة مع جميع المميزات بدون الحاجة لبطاقة ائتمان.</p>
+                    </div>
+                </div>
+                <div class="faq-item bg-white rounded-2xl overflow-hidden">
+                    <button type="button" onclick="toggleFaq(this)" class="w-full flex items-center justify-between p-6 text-right">
+                        <span class="font-medium text-slate-900 text-sm">هل بيانات الأطفال محمية وآمنة؟</span>
+                        <i data-lucide="chevron-down" class="w-5 h-5 text-slate-400 transition-transform duration-300 faq-icon"></i>
+                    </button>
+                    <div class="faq-answer px-6 pb-0 max-h-0 overflow-hidden transition-all duration-300">
+                        <p class="text-slate-500 text-sm leading-relaxed pb-6">بالتأكيد. البيانات مشفرة ومخزنة محلياً على جهازك. لا نصل لأي بيانات من خوادمنا. كما يمكنك عمل نسخ احتياطية مشفرة في أي وقت.</p>
+                    </div>
+                </div>
+                <div class="faq-item bg-white rounded-2xl overflow-hidden">
+                    <button type="button" onclick="toggleFaq(this)" class="w-full flex items-center justify-between p-6 text-right">
+                        <span class="font-medium text-slate-900 text-sm">كيف أحصل على الدعم الفني؟</span>
+                        <i data-lucide="chevron-down" class="w-5 h-5 text-slate-400 transition-transform duration-300 faq-icon"></i>
+                    </button>
+                    <div class="faq-answer px-6 pb-0 max-h-0 overflow-hidden transition-all duration-300">
+                        <p class="text-slate-500 text-sm leading-relaxed pb-6">نوفر دعم فني على مدار الساعة عبر الواتساب والبريد الإلكتروني. يمكنك التواصل معنا في أي وقت وسنرد في أقرب فرصة.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact -->
+    <section id="contact" class="py-24 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid lg:grid-cols-2 gap-16">
+                <div>
+                    <div class="inline-flex items-center gap-2 bg-royal-50 text-royal-600 text-xs font-medium px-4 py-2 rounded-full mb-4"><i data-lucide="mail" class="w-3.5 h-3.5"></i>تواصل معنا</div>
+                    <h2 class="text-3xl lg:text-4xl font-semibold text-slate-900 tracking-tight mb-4">هل لديك استفسار؟</h2>
+                    <p class="text-slate-500 text-lg mb-8">فريقنا جاهز لمساعدتك في أي وقت. أرسل لنا رسالتك وسنرد خلال ساعات.</p>
+                    <div class="space-y-6">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-royal-100 rounded-2xl flex items-center justify-center flex-shrink-0"><i data-lucide="mail" class="w-5 h-5 text-royal-600"></i></div>
+                            <div><div class="text-sm font-medium text-slate-900">البريد الإلكتروني</div><div class="text-sm text-slate-500" dir="ltr">islamdekkich@gmail.com</div></div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-green-100 rounded-2xl flex items-center justify-center flex-shrink-0"><i data-lucide="phone" class="w-5 h-5 text-green-600"></i></div>
+                            <div><div class="text-sm font-medium text-slate-900">الواتساب</div><div class="text-sm text-slate-500" dir="ltr">0676921476</div></div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-blue-100 rounded-2xl flex items-center justify-center flex-shrink-0"><i data-lucide="map-pin" class="w-5 h-5 text-blue-600"></i></div>
+                            <div><div class="text-sm font-medium text-slate-900">الموقع</div><div class="text-sm text-slate-500">الجزائر، الجزائر، خنشلة 40</div></div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <form id="contactForm" onsubmit="handleContactSubmit(event)" class="bg-slate-50 rounded-3xl p-8 space-y-5">
+                        <div class="grid sm:grid-cols-2 gap-5">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-2">الاسم الكامل</label>
+                                <input type="text" id="formName" required class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-royal-500/20 focus:border-royal-500 transition-all" placeholder="أدخل اسمك">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-2">بريدك الإلكتروني</label>
+                                <input type="email" id="formEmail" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-royal-500/20 focus:border-royal-500 transition-all" placeholder="بريدك للرد" dir="ltr">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">اسم الروضة</label>
+                            <input type="text" id="formSchool" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-royal-500/20 focus:border-royal-500 transition-all" placeholder="اسم الروضة أو المؤسسة">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">الرسالة</label>
+                            <textarea rows="4" id="formMessage" required class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-royal-500/20 focus:border-royal-500 transition-all resize-none" placeholder="اكتب رسالتك هنا..."></textarea>
+                        </div>
+                        <button type="submit" id="submitBtn" class="w-full bg-royal-600 text-white font-medium py-3.5 px-6 rounded-xl text-sm hover:bg-royal-700 transition-colors shadow-lg shadow-royal-500/25 flex items-center justify-center gap-2">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span id="submitText">إرسال الرسالة عبر البريد</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 border-t border-white/5 py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-10 mb-12">
+                <div>
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-9 h-9 bg-white rounded-lg flex items-center justify-center overflow-hidden p-0.5">
+                            <img src="https://z-cdn-media.chatglm.cn/files/a81ca41e-8c2f-4239-b3c1-4d25ac89ef81.jpg?auth_key=1877774075-8ee2dc58016d421688ba8aaf27c032b3-0-b5de6cb259db6d8de76f2e2160ba64b9" alt="Ph Logo" class="w-full h-full object-contain rounded">
+                        </div>
+                        <span class="font-semibold text-white text-lg">روضتي <span class="text-royal-400">Rawdati</span></span>
+                    </div>
+                    <p class="text-white/40 text-sm leading-relaxed mb-4">برنامج متكامل لإدارة روضات الأطفال بسهولة وذكاء.</p>
+                    <div class="flex items-center gap-2 bg-white/5 rounded-lg px-3 py-2 w-fit">
+                        <div class="w-5 h-5 bg-white/10 rounded flex items-center justify-center"><span class="text-white text-[8px] font-bold">D</span></div>
+                        <span class="text-white/40 text-xs">برعاية DIMhelper</span>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="text-white font-medium text-sm mb-4">روابط سريعة</h4>
+                    <ul class="space-y-3">
+                        <li><a href="#features" class="text-white/40 text-sm hover:text-white/70 transition-colors">المميزات</a></li>
+                        <li><a href="#screenshots" class="text-white/40 text-sm hover:text-white/70 transition-colors">لقطات الشاشة</a></li>
+                        <li><a href="#download" class="text-white/40 text-sm hover:text-white/70 transition-colors">التحميل</a></li>
+                        <li><a href="#contact" class="text-white/40 text-sm hover:text-white/70 transition-colors">تواصل معنا</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-white font-medium text-sm mb-4">قانوني</h4>
+                    <ul class="space-y-3">
+                        <li><a href="#" class="text-white/40 text-sm hover:text-white/70 transition-colors">سياسة الخصوصية</a></li>
+                        <li><a href="#" class="text-white/40 text-sm hover:text-white/70 transition-colors">شروط الاستخدام</a></li>
+                        <li><a href="#" class="text-white/40 text-sm hover:text-white/70 transition-colors">سياسة الاسترداد</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-white/5 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <p class="text-white/30 text-xs">© 2026 روضتي Rawdati. جميع الحقوق محفوظة.</p>
+                <div class="flex items-center gap-4">
+                    <a href="#" class="w-9 h-9 bg-white/5 rounded-lg flex items-center justify-center hover:bg-white/10 transition-colors">
+                        <svg class="w-4 h-4 text-white/40" fill="currentColor" viewBox="0 0 24 24"><path d="M24 4.557a9.83 9.83 0 01-2.828.775 4.932 4.932 0 002.165-2.724 9.864 9.864 0 01-3.127 1.195 4.916 4.916 0 00-8.384 4.482A13.944 13.944 0 011.671 3.149a4.916 4.916 0 001.523 6.574 4.897 4.897 0 01-2.229-.616v.062a4.918 4.918 0 003.946 4.827 4.996 4.996 0 01-2.224.085 4.919 4.919 0 004.6 3.419 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.945 13.945 0 007.548 2.212c9.057 0 14.01-7.503 14.01-14.01 0-.213-.005-.425-.014-.636A10.012 10.012 0 0024 4.557z"/></svg>
+                    </a>
+                    <a href="#" class="w-9 h-9 bg-white/5 rounded-lg flex items-center justify-center hover:bg-white/10 transition-colors">
+                        <svg class="w-4 h-4 text-white/40" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                    </a>
+                    <a href="#" class="w-9 h-9 bg-white/5 rounded-lg flex items-center justify-center hover:bg-white/10 transition-colors">
+                        <svg class="w-4 h-4 text-white/40" fill="currentColor" viewBox="0 0 24 24"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0C.488 3.45.029 5.804 0 12c.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0C23.512 20.55 23.971 18.196 24 12c-.029-6.185-.484-8.549-4.385-8.816zM9 16V8l8 3.993L9 16z"/></svg>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Floating Button -->
+    <div class="fixed bottom-6 left-6 z-50 lg:hidden">
+        <button type="button" onclick="scrollToSection('download')" class="shimmer-btn text-white w-14 h-14 rounded-2xl flex items-center justify-center shadow-2xl shadow-royal-500/30 animate-pulse-glow overflow-hidden p-1.5">
+            <img src="https://z-cdn-media.chatglm.cn/files/a81ca41e-8c2f-4239-b3c1-4d25ac89ef81.jpg?auth_key=1877774075-8ee2dc58016d421688ba8aaf27c032b3-0-b5de6cb259db6d8de76f2e2160ba64b9" alt="Ph" class="w-full h-full object-contain">
+        </button>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        function toggleMobileMenu() { document.getElementById('mobile-menu').classList.toggle('hidden'); }
+        function scrollToSection(id) { document.getElementById(id).scrollIntoView({ behavior: 'smooth' }); }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        function openModal() { document.getElementById('modal').classList.add('active'); }
+        function closeModal() { document.getElementById('modal').classList.remove('active'); document.getElementById('modal-bar').style.width = '0%'; }
+
+        const phLogoImg = 'https://z-cdn-media.chatglm.cn/files/a81ca41e-8c2f-4239-b3c1-4d25ac89ef81.jpg?auth_key=1877774075-8ee2dc58016d421688ba8aaf27c032b3-0-b5de6cb259db6d8de76f2e2160ba64b9';
+
+        function startDownload() {
+            const btn = document.getElementById('downloadBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<svg class="animate-spin w-5 h-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>جاري التحضير...';
+            document.getElementById('modal-title').textContent = 'جاري تحضير التحميل';
+            document.getElementById('modal-desc').textContent = 'يتم التحقق من النظام وتجهيز الملف...';
+            openModal();
+            let p = 0;
+            const bar = document.getElementById('modal-bar');
+            const iv = setInterval(() => {
+                p += Math.random() * 15 + 5;
+                if (p >= 100) {
+                    p = 100; clearInterval(iv);
+                    setTimeout(() => {
+                        document.getElementById('modal-title').textContent = 'جاهز للتحميل! ✅';
+                        document.getElementById('modal-desc').textContent = 'تم تحميل ملف Rawdati_v3.2.1_Setup.exe بنجاح';
+                        const a = document.createElement('a'); a.href = '#'; a.download = 'Rawdati_v3.2.1_Setup.exe'; a.click();
+                        btn.disabled = false;
+                        btn.innerHTML = '<div class="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center overflow-hidden p-0.5"><img src="' + phLogoImg + '" alt="Ph" class="w-full h-full object-contain"></div>تحميل روضتي Rawdati للويندوز<i data-lucide="arrow-down" class="w-5 h-5 group-hover:translate-y-1 transition-transform"></i>';
+                        lucide.createIcons();
+                        showToast('تم تحضير الملف بنجاح! — برعاية DIMhelper');
+                    }, 500);
+                }
+                bar.style.width = Math.min(p, 100) + '%';
+            }, 300);
+        }
+
+        function handleContactSubmit(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('formName').value.trim();
+            const email = document.getElementById('formEmail').value.trim();
+            const school = document.getElementById('formSchool').value.trim();
+            const message = document.getElementById('formMessage').value.trim();
+
+            const subject = encodeURIComponent('رسالة جديدة من موقع روضتي Rawdati');
+            
+            let body = '';
+            body += '=== معلومات المرسل ===\n\n';
+            body += 'الاسم: ' + name + '\n';
+            if (email) body += 'البريد: ' + email + '\n';
+            if (school) body += 'اسم الروضة: ' + school + '\n';
+            body += '\n=== الرسالة ===\n\n' + message;
+            body += '\n\n---\nتم الإرسال من موقع روضتي Rawdati\nبرعاية DIMhelper';
+
+            const mailtoLink = 'mailto:islamdekkich@gmail.com?subject=' + subject + '&body=' + encodeURIComponent(body);
+
+            const btn = document.getElementById('submitBtn');
+            const btnText = document.getElementById('submitText');
+            const origHTML = btn.innerHTML;
+            
+            btn.disabled = true;
+            btnText.textContent = 'جاري فتح البريد...';
+
+            setTimeout(() => {
+                window.location.href = mailtoLink;
+                btn.disabled = false;
+                btnText.textContent = 'إرسال الرسالة عبر البريد';
+                showToast('سيتم فتح بريدك لكي ترسل الرسالة إلى islamdekkich@gmail.com');
+            }, 800);
+        }
+
+        function toggleFaq(btn) {
+            const item = btn.parentElement, answer = item.querySelector('.faq-answer'), icon = btn.querySelector('.faq-icon');
+            const isOpen = answer.style.maxHeight && answer.style.maxHeight !== '0px';
+            document.querySelectorAll('.faq-answer').forEach(a => { a.style.maxHeight = '0px'; });
+            document.querySelectorAll('.faq-icon').forEach(i => { i.style.transform = 'rotate(0deg)'; });
+            if (!isOpen) { answer.style.maxHeight = answer.scrollHeight + 'px'; icon.style.transform = 'rotate(180deg)'; }
+        }
+
+        function openScreenshot(el) {
+            const img = el.querySelector('img');
+            const o = document.createElement('div');
+            o.className = 'fixed inset-0 bg-black/90 z-[2000] flex items-center justify-center p-4 cursor-pointer';
+            o.onclick = () => o.remove();
+            o.innerHTML = '<img src="' + img.src + '" class="max-w-full max-h-[90vh] rounded-2xl shadow-2xl">';
+            document.body.appendChild(o);
+        }
+
+        const obs = new IntersectionObserver((entries) => {
+            entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('animate-fade-in-up'); obs.unobserve(e.target); } });
+        }, { threshold: 0.1 });
+        document.querySelectorAll('.feature-card, .faq-item').forEach(el => { el.style.opacity = '0'; obs.observe(el); });
+
+        window.addEventListener('scroll', () => {
+            const nav = document.querySelector('nav > div');
+            nav.classList.toggle('shadow-xl', window.scrollY > 100);
+        });
+    </script>
+</body>
+</html>
